@@ -32,10 +32,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Auth is Bearer-token based (no cookies), so a wildcard origin is acceptable for
+# a test/preview environment. With "*" we must disable credentials per the CORS spec.
+_origins = settings.cors_origin_list
+_allow_all = "*" in _origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
+    allow_origins=["*"] if _allow_all else _origins,
+    allow_credentials=not _allow_all,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -35,6 +35,21 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    @property
+    def sqlalchemy_database_url(self) -> str:
+        """Normalise the DSN for SQLAlchemy + psycopg v3.
+
+        Managed Postgres providers (Render, Heroku, Railway) hand out URLs like
+        `postgres://...` or `postgresql://...`, but the psycopg v3 driver needs
+        the `postgresql+psycopg://` prefix.
+        """
+        url = self.database_url
+        if url.startswith("postgres://"):
+            url = "postgresql+psycopg://" + url[len("postgres://"):]
+        elif url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url[len("postgresql://"):]
+        return url
+
 
 @lru_cache
 def get_settings() -> Settings:

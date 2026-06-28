@@ -3,7 +3,13 @@ import type {
   ImportResult, Transaction, TransactionList,
 } from "../types";
 
-const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api";
+// Resolve the API base URL in priority order:
+//  1. VITE_API_URL  — explicit full URL (used in local dev via frontend/.env)
+//  2. VITE_API_HOST — bare host injected by Render's blueprint from the API service
+//  3. "/api"        — same-origin fallback
+const explicitUrl = import.meta.env.VITE_API_URL as string | undefined;
+const apiHost = import.meta.env.VITE_API_HOST as string | undefined;
+const BASE = explicitUrl ?? (apiHost ? `https://${apiHost}/api` : "/api");
 const TOKEN_KEY = "budgetwise_token";
 
 export const tokenStore = {

@@ -1,0 +1,54 @@
+# Render blueprint — full BudgetWise test environment.
+# Connect this repo at https://dashboard.render.com → New → Blueprint, and Render
+# provisions all three resources below and redeploys on every push to the branch.
+#
+# Resources:
+#   budgetwise-db   free managed PostgreSQL
+#   budgetwise-api  FastAPI backend (auto-wired to the DB)
+#   budgetwise-web  React static site (auto-wired to the backend host)
+
+databases:
+  - name: budgetwise-db
+    plan: free
+    databaseName: budgetwise
+    user: budgetwise
+
+services:
+  - type: web
+    name: budgetwise-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: budgetwise-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true        # Render generates a strong random value
+      - key: ENVIRONMENT
+        value: production
+      - key: CORS_ORIGINS
+        value: "*"                  # Bearer-token auth; fine for a test env
+
+  - type: web
+    name: budgetwise-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_HOST          # bare host of the API service, e.g. budgetwise-api.onrender.com
+        fromService:
+          type: web
+          name: budgetwise-api
+          property: host
+    routes:
+      - type: rewrite               # SPA fallback so client-side routes work
+        source: /*
+        destination: /index.html
