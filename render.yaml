@@ -43,11 +43,12 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     envVars:
-      - key: VITE_API_HOST          # bare host of the API service, e.g. budgetwise-api.onrender.com
-        fromService:
-          type: web
-          name: budgetwise-api
-          property: host
+      # Explicit API base, baked into the Vite build. We set this directly rather
+      # than via `fromService` because Render resolves cross-service host injection
+      # unreliably for static-site builds (it can resolve empty if the static site
+      # builds before the API has a URL). Update this if the API URL changes.
+      - key: VITE_API_URL
+        value: https://budgetwise-api-floi.onrender.com/api
     routes:
       - type: rewrite               # SPA fallback so client-side routes work
         source: /*
